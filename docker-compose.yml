@@ -61,6 +61,10 @@ services:
     # local lo pisa con start-dev.
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?KEYCLOAK_ADMIN_USER requerido}
+      # Requerimos password no-vacío SIEMPRE (nunca un default vacío en prod).
+      # kc_admin_password.txt en el VPS guarda una contraseña fuerte permanente:
+      # tras el primer boot KC ignora KC_BOOTSTRAP_ADMIN_* (el admin ya existe en
+      # DB), así que los re-deploys son idempotentes sin necesidad de vaciarla.
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD requerido}
 
       # Base de datos
@@ -82,6 +86,14 @@ services:
 
       # Importante en prod si la app cliente está en otro dominio.
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
+
+      # Render del realm en boot: el docker-entrypoint.sh substituye estos
+      # placeholders en realm-cartones.json.example y lo deja en
+      # /opt/keycloak/data/import/, donde `start --import-realm` (CMD del
+      # Dockerfile) lo importa de forma idempotente. Sin estas dos vars el
+      # entrypoint salta el render y el realm `cartones` nunca se crea.
+      FRONTEND_HOST: ${FRONTEND_HOST:?FRONTEND_HOST requerido}
+      CLIENT_SECRET: ${CLIENT_SECRET:?CLIENT_SECRET requerido}
     # En prod los themes vienen horneados en la imagen (ver Dockerfile).
     # No bind-mount: cambios en ./keycloak/themes/ requieren rebuild de la imagen.
     ports:
